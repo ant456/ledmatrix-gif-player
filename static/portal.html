@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GIF Player — Matrix Library</title>
+<style>
+  :root {
+    --bg:        #0a0e0d;
+    --panel:     #121817;
+    --panel-2:   #0e1413;
+    --border:    #1f2a28;
+    --grid:      #16201e;
+    --accent:    #ff5d3b;       /* warm signal-orange */
+    --accent-dim:#7a2c1d;
+    --on:        #4dd08a;
+    --on-dim:    #1d4f37;
+    --off:       #455049;
+    --text:      #d6e0dc;
+    --text-dim:  #6a7c76;
+    --mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    --sans: 'Space Grotesk', system-ui, sans-serif;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-position: center top;
+  }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; }
+
+  /* ── Header ── */
+  header { margin-bottom: 32px; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    margin-bottom: 8px;
+  }
+  h1 .pixel {
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+  .sub { color: var(--text-dim); font-size: 14px; max-width: 52ch; line-height: 1.5; }
+
+  /* ── Upload dropzone ── */
+  .dropzone {
+    margin: 28px 0;
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    background: var(--panel-2);
+    padding: 30px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.18s, background 0.18s;
+  }
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--accent);
+    background: #141a18;
+  }
+  .dropzone .big {
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .dropzone .small { font-size: 12px; color: var(--text-dim); }
+  .dropzone .plus {
+    display: inline-block;
+    font-size: 26px;
+    color: var(--accent);
+    margin-bottom: 10px;
+    font-family: var(--mono);
+  }
+  input[type=file] { display: none; }
+
+  /* ── Library list ── */
+  .list-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 8px 4px 14px;
+  }
+  .list-head h2 {
+    font-size: 13px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .count { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+  ul#library { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+  li.gif-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 12px;
+    transition: border-color 0.15s, opacity 0.15s;
+  }
+  li.gif-row.disabled { opacity: 0.5; }
+  li.gif-row.dragging { opacity: 0.4; border-color: var(--accent); }
+  li.gif-row.drag-over { border-color: var(--accent); }
+
+  .handle {
+    cursor: grab;
+    color: var(--off);
+    font-family: var(--mono);
+    font-size: 18px;
+    line-height: 1;
+    user-select: none;
+    padding: 0 2px;
+  }
+  .handle:active { cursor: grabbing; }
+
+  .thumb {
+    width: 96px;
+    height: 24px;
+    object-fit: contain;
+    background: #000;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    image-rendering: pixelated;
+    flex-shrink: 0;
+  }
+
+  .meta { flex: 1; min-width: 0; }
+  .meta .name {
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meta .status {
+    font-family: var(--mono);
+    font-size: 11px;
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+  .status.on  { color: var(--on); }
+  .status.off { color: var(--off); }
+
+  .actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  button.act {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text-dim);
+    padding: 7px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  button.act:hover { color: var(--text); border-color: var(--off); }
+  button.act.toggle-on  { color: var(--on);  border-color: var(--on-dim); }
+  button.act.danger:hover { color: var(--accent); border-color: var(--accent-dim); }
+
+  /* ── Toggle switch ── */
+  .switch {
+    position: relative;
+    width: 38px; height: 20px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .switch input { display: none; }
+  .switch .track {
+    position: absolute; inset: 0;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    transition: all 0.18s;
+  }
+  .switch .thumb-dot {
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 14px; height: 14px;
+    background: var(--off);
+    border-radius: 50%;
+    transition: all 0.18s;
+  }
+  .switch input:checked + .track {
+    background: var(--on-dim);
+    border-color: var(--on);
+  }
+  .switch input:checked + .track + .thumb-dot {
+    left: 20px;
+    background: var(--on);
+  }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-dim);
+    font-size: 14px;
+    border: 1px dashed var(--border);
+    border-radius: 9px;
+    background: var(--panel-2);
+  }
+  .empty .mono { font-family: var(--mono); color: var(--off); display:block; margin-top:6px; font-size:12px; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 22px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    color: var(--text);
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: var(--mono);
+    transition: transform 0.3s cubic-bezier(.2,.8,.2,1);
+    z-index: 50;
+    max-width: 90%;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast.err { border-left-color: #ff4444; }
+
+  .uploading { pointer-events: none; opacity: 0.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">LED Matrix · Animation Library</div>
+    <h1>Your <span class="pixel">[GIF]</span> rotation</h1>
+    <p class="sub">Drop in animations and they'll play across the matrix, one at a time. Reorder by dragging, flip a switch to rest one without deleting it.</p>
+  </header>
+
+  <label class="dropzone" id="dropzone">
+    <input type="file" id="fileInput" accept=".gif,image/gif" multiple>
+    <span class="plus">+</span>
+    <div class="big">Drop a GIF here, or tap to choose</div>
+    <div class="small">Animated .gif · scaled to your panel automatically</div>
+  </label>
+
+  <div class="list-head">
+    <h2>In rotation</h2>
+    <span class="count" id="count">0 gifs</span>
+  </div>
+
+  <ul id="library"></ul>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const api = {
+  list:    ()        => fetch('/api/gifs').then(r => r.json()),
+  upload:  (file)    => { const fd = new FormData(); fd.append('file', file);
+                          return fetch('/api/upload', { method:'POST', body: fd }).then(r => r.json().then(d => ({ ok: r.ok, d }))); },
+  toggle:  (id)      => fetch(`/api/gifs/${id}/toggle`, { method:'POST' }).then(r => r.json()),
+  remove:  (id)      => fetch(`/api/gifs/${id}`, { method:'DELETE' }).then(r => r.json()),
+  reorder: (order)   => fetch('/api/reorder', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ order }) }),
+};
+
+let gifs = [];
+
+function toast(msg, isErr=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = isErr ? 'show err' : 'show';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.className = t.className.replace('show','').trim(); }, 2800);
+}
+
+function render() {
+  const ul = document.getElementById('library');
+  document.getElementById('count').textContent =
+    `${gifs.length} gif${gifs.length === 1 ? '' : 's'}`;
+
+  if (!gifs.length) {
+    ul.innerHTML = `<div class="empty">No animations yet.
+      <span class="mono">drop your first .gif above</span></div>`;
+    return;
+  }
+
+  ul.innerHTML = '';
+  gifs.forEach((g) => {
+    const li = document.createElement('li');
+    li.className = 'gif-row' + (g.enabled ? '' : ' disabled');
+    li.draggable = true;
+    li.dataset.id = g.id;
+
+    li.innerHTML = `
+      <span class="handle" title="Drag to reorder">⋮⋮</span>
+      <img class="thumb" src="/api/gifs/${g.id}/preview" alt="">
+      <div class="meta">
+        <div class="name">${escapeHtml(g.name)}</div>
+        <div class="status ${g.enabled ? 'on' : 'off'}">${g.enabled ? '● playing' : '○ resting'}</div>
+      </div>
+      <div class="actions">
+        <label class="switch">
+          <input type="checkbox" ${g.enabled ? 'checked' : ''} data-toggle="${g.id}">
+          <span class="track"></span>
+          <span class="thumb-dot"></span>
+        </label>
+        <button class="act danger" data-del="${g.id}">Delete</button>
+      </div>`;
+    ul.appendChild(li);
+  });
+
+  attachDrag();
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ── Upload ──
+const dropzone  = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+['dragenter','dragover'].forEach(ev =>
+  dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev =>
+  dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove('drag'); }));
+dropzone.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+
+async function handleFiles(fileList) {
+  const files = [...fileList].filter(f => f.name.toLowerCase().endsWith('.gif'));
+  if (!files.length) { toast('Only .gif files work here', true); return; }
+
+  dropzone.classList.add('uploading');
+  for (const file of files) {
+    const { ok, d } = await api.upload(file);
+    if (ok) { toast(`Added ${d.name}`); }
+    else    { toast(d.error || 'Upload failed', true); }
+  }
+  dropzone.classList.remove('uploading');
+  await refresh();
+}
+
+// ── Toggle + delete (event delegation) ──
+document.getElementById('library').addEventListener('click', async e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const g = gifs.find(x => x.id === del.dataset.del);
+    if (confirm(`Delete "${g ? g.name : 'this gif'}"? This removes the file for good.`)) {
+      await api.remove(del.dataset.del);
+      toast('Deleted');
+      await refresh();
+    }
+    return;
+  }
+});
+
+document.getElementById('library').addEventListener('change', async e => {
+  const tog = e.target.closest('[data-toggle]');
+  if (tog) {
+    const updated = await api.toggle(tog.dataset.toggle);
+    toast(updated.enabled ? 'Back in rotation' : 'Resting');
+    await refresh();
+  }
+});
+
+// ── Drag to reorder ──
+let dragEl = null;
+
+function attachDrag() {
+  const rows = [...document.querySelectorAll('.gif-row')];
+  rows.forEach(row => {
+    row.addEventListener('dragstart', () => { dragEl = row; row.classList.add('dragging'); });
+    row.addEventListener('dragend',   () => {
+      row.classList.remove('dragging');
+      rows.forEach(r => r.classList.remove('drag-over'));
+      commitOrder();
+    });
+    row.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (row === dragEl) return;
+      const ul = row.parentNode;
+      const rect = row.getBoundingClientRect();
+      const after = (e.clientY - rect.top) / rect.height > 0.5;
+      ul.insertBefore(dragEl, after ? row.nextSibling : row);
+    });
+  });
+}
+
+async function commitOrder() {
+  const order = [...document.querySelectorAll('.gif-row')].map(r => r.dataset.id);
+  // Reorder local model to match
+  gifs.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  await api.reorder(order);
+  toast('Order saved');
+}
+
+// ── Boot ──
+async function refresh() { gifs = await api.list(); render(); }
+refresh();
+setInterval(refresh, 15000);  // keep thumbnails/state fresh
+</script>
+</body>
+</html>

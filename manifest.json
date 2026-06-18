@@ -1,0 +1,18 @@
+{
+  "id": "gif-player",
+  "name": "GIF Player",
+  "version": "1.0.0",
+  "description": "Plays animated GIFs in the display rotation. Includes a web portal to upload, reorder, toggle, and delete your animations.",
+  "author": "Custom",
+  "entry_point": "manager.py",
+  "class_name": "GifPlayerPlugin",
+  "display_modes": ["gif_player"],
+  "update_interval": 2,
+  "versions": [
+    {
+      "version": "1.0.0",
+      "released": "2026-06-17",
+      "ledmatrix_min": "2.0.0"
+    }
+  ]
+}

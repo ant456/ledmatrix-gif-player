@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "enabled":         { "type": "boolean", "default": true },
+    "portal_port":     { "type": "integer", "default": 5007, "minimum": 1024, "maximum": 65535, "description": "Port for the GIF upload web portal" },
+    "fit_mode":        { "type": "string",  "default": "fit", "enum": ["fit", "stretch", "crop"], "description": "How GIFs scale to the panel" },
+    "loops_per_turn":  { "type": "integer", "default": 1, "minimum": 1, "maximum": 20, "description": "How many times each GIF loops before the next plugin" },
+    "max_upload_mb":   { "type": "integer", "default": 16, "minimum": 1, "maximum": 100 }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "gif-player": {
+    "enabled": true,
+    "portal_port": 5007,
+    "fit_mode": "fit",
+    "loops_per_turn": 1,
+    "max_upload_mb": 16
+  }
+}
