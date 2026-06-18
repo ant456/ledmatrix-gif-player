@@ -4,6 +4,8 @@ Plays animated GIFs in your [LEDMatrix](https://github.com/ChuckBuilds/LEDMatrix
 
 GIFs are scaled automatically to whatever panel size your display reports, so the same library works on any matrix.
 
+![Web upload portal](docs/portal-screenshot.png)
+
 ---
 
 ## Installation
